@@ -90,7 +90,7 @@ def test_adding_a_word_by_hand(service: VocabularyService) -> None:
     )
 
     assert added
-    assert (word.word, word.normalized_word, word.language) == ("Haus", "haus", "de")
+    assert (word.word, word.normalized_word, word.language) == ("Haus", "Haus", "de")
     assert (word.part_of_speech, word.definition, word.length) == ("noun", "house", 4)
     assert [c.text for c in service.contexts(word.id)] == [
         "Das Haus ist groß.", "Wir kaufen ein Haus.",
@@ -105,7 +105,7 @@ def test_adding_the_same_word_twice_is_reported_not_duplicated(
 ) -> None:
     german = service.create_list("German A1", "de")
     service.add_word(german.id, "Haus")
-    _, added = service.add_word(german.id, "HAUS")
+    _, added = service.add_word(german.id, " Haus. ")
 
     assert not added
     assert service.get_progress(german.id).total == 1

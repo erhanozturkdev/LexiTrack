@@ -256,7 +256,7 @@ class ContentService:
         if isinstance(item.get("language"), str):
             code = normalize_language(item["language"])
             language = code if is_determined(code) else file_language
-        word = self._words.find(normalize_word(text), language)
+        word = self._words.find(normalize_word(text, language), language)
         if word is None:
             entry.problem = "not in your vocabulary (words are never created by this import)"
             return entry
@@ -288,7 +288,7 @@ class ContentService:
             if any(same_context(clean, other) for other in have + entry.new_contexts):
                 entry.duplicates += 1
                 continue
-            if not contains_word(clean, word.word):
+            if not contains_word(clean, word.word, word.language, word.grammar):
                 entry.warnings.append(f"“{_short(clean)}” does not seem to contain “{word.word}”")
             entry.new_contexts.append(clean)
 

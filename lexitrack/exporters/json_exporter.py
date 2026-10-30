@@ -59,6 +59,14 @@ def build_json_document(
         sentences = list((contexts or {}).get(word.id, ()))
         if sentences:
             item["contexts"] = sentences
+        # A German word's forms and the definition in other languages go
+        # with it, as the file it came from gave them.
+        grammar = getattr(word, "grammar", None)
+        if grammar is not None:
+            item.update(grammar.to_map())
+        translations = dict(getattr(word, "translations", ()))
+        if translations:
+            item["translations"] = translations
         # A mixed-language list keeps each word's own language, or a
         # round-trip would lose it.
         if word.language not in (list_language, UNDETERMINED, None):

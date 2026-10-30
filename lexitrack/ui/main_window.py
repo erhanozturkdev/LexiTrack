@@ -86,6 +86,7 @@ from .study_plan_dialog import StudyPlanDialog
 from .telegram_controller import TelegramController
 from .theme import ThemeManager, ThemeName
 from .theme.palette import METRICS
+from .translation import set_translation_language
 from .tray import Tray, app_icon
 from .unknown_page import UnknownPage
 
@@ -132,6 +133,7 @@ class MainWindow(QMainWindow):
         self._engine = engine or LearningService(service.database)
         # A status changed from the lists moves the word's card with it.
         service.attach_engine(self._engine)
+        set_translation_language(self._engine.settings.translation_language)
         self.telegram = telegram or TelegramController(service.database, parent=self)
         self.telegram.activity.connect(self._on_bot_activity)
         self._quitting = False

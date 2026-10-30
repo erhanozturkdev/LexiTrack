@@ -307,7 +307,10 @@ class AddWordDialog(QDialog):
             self.message.setText(exc.user_message)
             return
 
-        missing = sum(1 for context in contexts if not contains_word(context, word.word))
+        missing = sum(
+            1 for context in contexts
+            if not contains_word(context, word.word, word.language, word.grammar)
+        )
         note = (
             f" {missing} of its contexts {'does' if missing == 1 else 'do'} not seem to "
             f"contain “{word.word}”; check {'it' if missing == 1 else 'them'} on its page."

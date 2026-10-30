@@ -247,7 +247,8 @@ class VocabularyTableModel(QAbstractTableModel):
         if column is Column.ORDER:
             return row
         if column is Column.WORD:
-            return word.normalized_word
+            # German keeps its capitals in a word's identity; sorting does not.
+            return (word.normalized_word.casefold(), word.normalized_word)
         if column is Column.PART_OF_SPEECH:
             return (word.part_of_speech is None, (word.part_of_speech or "").casefold())
         if column is Column.CEFR:
@@ -301,7 +302,7 @@ class VocabularyFilterProxy(QSortFilterProxyModel):
         if not self._search:
             return True
         haystack = (
-            word.normalized_word,
+            word.normalized_word.casefold(),
             (word.definition or "").casefold(),
         )
         return any(self._search in text for text in haystack)

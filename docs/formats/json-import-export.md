@@ -70,6 +70,11 @@ All optional except `word`.
 | `contexts` | — | list of text (or one text): sentences using the word |
 | `length` | — | number; ignored on import — worked out from the word |
 | `language` | — | text; overrides the list's `language` for this word |
+| `translations` | — | object: the definition in other languages, by language code (`{"tr": "…", "en": "…"}`) |
+| `gender`, `genitive`, `plural` | — | text: a German noun's gender (`m`, `f`, `n`, `pl`), genitive and plural (`-` for none) |
+| `principal_parts` | — | list of text: a German verb's third person present, past and perfect (`["ruft an", "rief an", "hat angerufen"]`) |
+| `comparative`, `superlative`, `feminine` | — | text: a German adjective's comparison; a noun's feminine form |
+| `forms` | — | list of text: forms no rule gives, to find the word by in a sentence |
 
 A context that the word already has — the same sentence, case and spacing
 aside — is not added twice, so importing a file again adds nothing new. The
@@ -85,8 +90,10 @@ fields still imports.
 ## How words are identified
 
 A word's identity is its **language** plus its spelling with case and
-punctuation variants removed. Within one language `Haus`, `haus` and `HAUS`
-are the same word. Across languages, English `gift` and German `Gift` are
+punctuation variants removed. Within English `Ability`, `ability` and
+`ABILITY` are the same word. In German the case is kept: a noun is written
+with a capital, so `Essen` (food) and `essen` (to eat) are two words.
+Across languages, English `gift` and German `Gift` are
 different words and never merge.
 
 Importing a word that already exists in that language does not create a copy

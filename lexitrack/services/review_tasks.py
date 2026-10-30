@@ -150,7 +150,7 @@ class OptionPool:
                 not _same_family(target, e)
                 # A word the definition itself uses would be a trap: "sleep"
                 # for "to sleep later than usual".
-                and find_word(target.definition, e.candidate.word) is None
+                and find_word(target.definition, e.candidate.word, e.candidate.language) is None
                 and target.definition_key != e.definition_key
                 and all(
                     not _same_family(o, e) and o.definition_key != e.definition_key
@@ -178,8 +178,8 @@ class OptionPool:
                 and target.definition_key != e.definition_key
                 # A definition that names the word, or a word the sentence
                 # contains, would make the choice about something else.
-                and find_word(e.definition, word.word) is None
-                and find_word(context, e.candidate.word) is None
+                and find_word(e.definition, word.word, word.language, word.grammar) is None
+                and find_word(context, e.candidate.word, e.candidate.language) is None
                 and all(
                     o.definition_key != e.definition_key and not _same_family(o, e)
                     for o in chosen
@@ -240,7 +240,7 @@ def context_to_definition(
         options=question.options,
         answer=question.answer,
         context_id=context.id,
-        highlight=find_word(context.text, word.word),
+        highlight=find_word(context.text, word.word, word.language, word.grammar),
     )
 
 

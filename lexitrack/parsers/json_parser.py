@@ -46,6 +46,8 @@ from typing import Any
 
 from ..core.errors import InvalidFileError, NoWordsFoundError
 from ..models.context import MAX_CONTEXT_LENGTH, clean_context
+from ..models.definition_text import clean_definition
+from ..models.grammar import WordGrammar
 from ..models.language import UNDETERMINED, is_determined, normalize_language
 from ..models.word_entry import CEFR_ORDER, WordEntry
 from ..normalization.word_normalizer import display_form, normalize_word
@@ -257,8 +259,7 @@ def _entry(
     file_language: str | None,
     fields: dict[str, Any],
 ) -> WordEntry:
-    normalized = normalize_word(text)
-    if not normalized:
+    if not normalize_word(text):
         shown = text.strip()
         raise _SkippedItem(f"#{index} “{shown}”" if shown else f"#{index} (empty)")
 
@@ -288,11 +289,23 @@ def _entry(
             )
         language = code if code != UNDETERMINED else file_language
 
+    normalized = normalize_word(text, language)
+
     level = values["cefr_level"]
     if level and level.upper() in CEFR_ORDER:
         level = level.upper()
 
     contexts = _contexts(fields.get("contexts"), index, text)
+
+    metadata: dict[str, Any] = {}
+    if values["note"]:
+        metadata["note"] = values["note"]
+    grammar = WordGrammar.from_map(fields)
+    if grammar is not None:
+        metadata["grammar"] = grammar.to_map()
+    translations = _translations(fields.get("translations"))
+    if translations:
+        metadata["translations"] = translations
 
     return WordEntry(
         word=display_form(text),
@@ -302,10 +315,26 @@ def _entry(
         cefr_level=level,
         definition=values["definition"],
         example=values["example"],
-        metadata={"note": values["note"]} if values["note"] else {},
+        metadata=metadata,
         language=language,
         contexts=contexts,
     )
+
+
+def _translations(value: Any) -> dict[str, str]:
+    """A word's definition in other languages, by language code. Anything
+    that is not a language and a text is left out."""
+    if not isinstance(value, dict):
+        return {}
+    found: dict[str, str] = {}
+    for code, text in value.items():
+        language = normalize_language(code) if isinstance(code, str) else None
+        if not language or not is_determined(language) or not isinstance(text, str):
+            continue
+        clean = clean_definition(text[:_MAX_TEXT_LENGTH])
+        if clean:
+            found[language] = clean
+    return found
 
 
 def _contexts(value: Any, index: int, text: str) -> tuple[str, ...]:

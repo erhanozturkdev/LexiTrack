@@ -49,6 +49,7 @@ from ..models.attempt import Task
 from ..models.context import find_word
 from ..models.definition_text import one_line_definition
 from ..models.srs import Rating
+from ..repositories.word_repository import StoredWord
 from ..services.learning_service import AnswerOutcome, DailyPlan
 from ..services.review_flow import Step, StepKind
 from ..services.review_wording import FeedbackText, interval_text, when_text
@@ -276,10 +277,10 @@ def step_card(
             lines += ["", "<b>Definition</b>", escape(step.word.definition)]
         if step.contexts:
             lines += ["", "<b>Contexts</b>"]
-            lines += [f"• {_marked(context.text, step.word.word)}" for context in step.contexts]
+            lines += [f"• {_marked(context.text, step.word)}" for context in step.contexts]
         rows.append((("Continue →", act("go")),))
     elif question is not None and question.task is Task.CONTEXT_TO_DEFINITION:
-        lines += ["", f"“{_marked(question.prompt, step.word.word)}”", "",
+        lines += ["", f"“{_marked(question.prompt, step.word)}”", "",
                   "<i>Which definition fits the word in bold?</i>", ""]
         lines += [
             f"<b>{LETTERS[index]}</b>  {escape(option.text)}"
@@ -351,9 +352,9 @@ def _headword(step: Step) -> str:
     return f"<b>{escape(word.word)}</b>" + (f"  <i>{escape(meta)}</i>" if meta else "")
 
 
-def _marked(text: str, word: str) -> str:
+def _marked(text: str, word: StoredWord) -> str:
     """A context with the word in bold, where it can be found."""
-    span = find_word(text, word)
+    span = find_word(text, word.word, word.language, word.grammar)
     if span is None:
         return escape(text)
     start, end = span

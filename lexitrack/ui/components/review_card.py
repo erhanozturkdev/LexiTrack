@@ -35,11 +35,14 @@ from PySide6.QtWidgets import (
 
 from ...models.attempt import Phase, Task
 from ...models.context import find_word
+from ...models.grammar import with_article
 from ...models.srs import Rating
+from ...repositories.word_repository import StoredWord
 from ...services.review_flow import Feedback, Step, StepKind
 from ...services.review_wording import feedback_text, interval_text
 from ..theme import current_palette
 from ..theme.palette import METRICS
+from ..translation import translation_of
 from .cards import repolish
 from .chips import chip
 from .word_label import WordLabel
@@ -397,16 +400,24 @@ class ReviewCard(QFrame):
 
     def _show_word(self, step: Step) -> None:
         word = step.word
-        self.word_label.setText(word.word)
+        self.word_label.setText(with_article(word.word, word.grammar))
         letters = "letter" if word.length == 1 else "letters"
         meta = " · ".join(
-            part for part in (f"{word.length} {letters}", word.part_of_speech, word.cefr_level)
+            part for part in (
+                f"{word.length} {letters}",
+                word.part_of_speech,
+                word.cefr_level,
+                word.grammar.summary if word.grammar else None,
+            )
             if part
         )
         self.meta_label.setText(meta)
         parts = [_block("Definition", _html(word.definition or "No definition yet."))]
+        translated = translation_of(word)
+        if translated is not None:
+            parts.append(_block(translated[0], _html(translated[1])))
         if step.contexts:
-            items = "<br>".join(f"“{_marked(c.text, word.word)}”" for c in step.contexts)
+            items = "<br>".join(f"“{_marked(c.text, word)}”" for c in step.contexts)
             title = "Context" if len(step.contexts) == 1 else "Contexts"
             parts.append(_block(title, items))
         self.teach_label.setText("".join(parts))
@@ -418,7 +429,7 @@ class ReviewCard(QFrame):
         context = question.task is Task.CONTEXT_TO_DEFINITION
         if context:
             self.prompt_label.setObjectName("ContextPrompt")
-            self.prompt_label.setText(f"“{_marked(question.prompt, step.word.word)}”")
+            self.prompt_label.setText(f"“{_marked(question.prompt, step.word)}”")
             self.prompt_detail.setText("Which definition fits the word in bold?")
         else:
             self.prompt_label.setObjectName("PromptLabel")
@@ -496,12 +507,16 @@ class ReviewCard(QFrame):
         self.result_panel.setProperty("tone", text.tone)
         repolish(self.result_panel)
         repolish(self.result_title)
+        lines = list(text.lines)
+        translated = translation_of(step.word)
+        if translated is not None:
+            lines.append(translated)
         self.result_lines.setText(
             "<br>".join(
                 f"<span style='font-weight:600'>{escape(label)}:</span> "
                 + (f"<b>{escape(value)}</b>" if label in ("Word", "Correct answer")
                    else _html(value))
-                for label, value in text.lines
+                for label, value in lines
             )
         )
         self.result_note.setText(text.note or "")
@@ -587,12 +602,12 @@ def _block(title: str, html: str) -> str:
     )
 
 
-def _marked(text: str, word: str) -> str:
+def _marked(text: str, word: StoredWord) -> str:
     """A context as rich text, the word in bold where it can be found.
 
     Content comes from imported files: shown as text, never as markup.
     """
-    span = find_word(text, word)
+    span = find_word(text, word.word, word.language, word.grammar)
     if span is None:
         return escape(text)
     start, end = span

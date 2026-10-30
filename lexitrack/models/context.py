@@ -16,6 +16,10 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
+
+from .german_forms import german_pattern
+from .grammar import WordGrammar
 
 #: The longest context accepted, in characters. A context is a sentence or
 #: two, not a paragraph.
@@ -203,27 +207,57 @@ def _pattern(token: str) -> str:
     return "(?:" + "|".join(re.escape(form) for form in forms) + ")"
 
 
-def find_word(text: str, word: str) -> tuple[int, int] | None:
+def find_word(
+    text: str,
+    word: str,
+    language: str | None = None,
+    grammar: WordGrammar | None = None,
+) -> tuple[int, int] | None:
     """Where ``word`` stands in ``text``, as ``(start, end)``, or None.
 
     Each word of the entry is matched in its common forms; the words of a
     phrase may have up to three words between them ("look it up"), and a
-    one-word entry may also stand inside a hyphenated compound.
+    one-word entry may also stand inside a hyphenated compound. A German word
+    is found by its own rules, from its ``grammar`` (german_forms.py): *rufe …
+    an* for *anrufen*.
     """
-    tokens = _entry_tokens(word)
-    if not tokens or not text:
+    if not text or not word:
         return None
-    gap = r"(?:[\s,'’-]+[\w'’-]+){0,3}?[\s'’-]+"
-    body = gap.join(_pattern(token) for token in tokens)
-    match = re.search(rf"(?<![\w]){body}(?![\w])", text, flags=re.IGNORECASE)
+    if language == "de":
+        pattern = _german_pattern(word, grammar)
+    else:
+        pattern = _english_pattern(word)
+    if pattern is None:
+        return None
+    match = pattern.search(text)
     if match:
         return match.start(), match.end()
     return None
 
 
-def contains_word(text: str, word: str) -> bool:
+@lru_cache(maxsize=512)
+def _english_pattern(word: str) -> re.Pattern[str] | None:
+    tokens = _entry_tokens(word)
+    if not tokens:
+        return None
+    gap = r"(?:[\s,'’-]+[\w'’-]+){0,3}?[\s'’-]+"
+    body = gap.join(_pattern(token) for token in tokens)
+    return re.compile(rf"(?<![\w]){body}(?![\w])", flags=re.IGNORECASE)
+
+
+@lru_cache(maxsize=512)
+def _german_pattern(word: str, grammar: WordGrammar | None) -> re.Pattern[str] | None:
+    return german_pattern(word, grammar)
+
+
+def contains_word(
+    text: str,
+    word: str,
+    language: str | None = None,
+    grammar: WordGrammar | None = None,
+) -> bool:
     """Whether a context seems to contain its word, in any of its common forms."""
-    return find_word(text, word) is not None
+    return find_word(text, word, language, grammar) is not None
 
 
 def word_length(word: str) -> int:

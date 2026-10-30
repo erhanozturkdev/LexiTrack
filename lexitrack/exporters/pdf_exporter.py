@@ -501,7 +501,7 @@ def _entry_parts(
     if sheet.has(ExportColumn.DEFINITION) and word.definition:
         parts.append(Paragraph(_escape(word.definition), styles["definition"]))
     for text in sheet.contexts_for(word.id):
-        parts.append(Paragraph(_marked(text, word.word), styles["context"]))
+        parts.append(Paragraph(_marked(text, word), styles["context"]))
     parts.append(Spacer(1, 11))
     return parts
 
@@ -522,9 +522,9 @@ def _tally(words: Sequence[StoredWord]) -> str:
     )
 
 
-def _marked(text: str, word: str) -> str:
+def _marked(text: str, word: StoredWord) -> str:
     """A context with the word in semibold italic and ink, where it can be found."""
-    span = find_word(text, word)
+    span = find_word(text, word.word, word.language, word.grammar)
     if span is None:
         return _escape(text)
     start, end = span

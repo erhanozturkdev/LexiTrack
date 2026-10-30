@@ -74,5 +74,11 @@ def language_name(code: str | None) -> str:
     return LANGUAGE_NAMES.get(code, code.upper())
 
 
+def case_matters(code: str | None) -> bool:
+    """Whether the letters' case tells two words apart: in German a noun is
+    written with a capital (*Essen*, food; *essen*, to eat; *Weg*, *weg*)."""
+    return code == "de"
+
+
 def is_determined(code: str | None) -> bool:
     return bool(code) and code != UNDETERMINED

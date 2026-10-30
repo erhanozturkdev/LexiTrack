@@ -1519,3 +1519,35 @@ def test_a_list_read_again_keeps_its_place(qtbot, window, loaded) -> None:
     place = bar.value()
     window.review.refresh(reload_table=True)
     assert bar.value() == place, "the same list read again stays where it was"
+
+
+def test_the_panel_shows_a_german_word_with_its_article_and_a_translation(
+    qtbot, service, tmp_path
+) -> None:
+    import json
+
+    from lexitrack.ui.components.word_panel import WordPanel
+    from lexitrack.ui.translation import set_translation_language
+
+    path = tmp_path / "deutsch.json"
+    path.write_text(json.dumps({"language": "de", "words": [{
+        "word": "Hund", "gender": "m", "genitive": "Hundes", "plural": "Hunde",
+        "definition": "ein Tier", "translations": {"tr": "köpek"},
+    }]}), encoding="utf-8")
+    service.import_document(path)
+    word = service.list_words(service.lists()[0].id)[0]
+    panel = WordPanel()
+    qtbot.addWidget(panel)
+    try:
+        set_translation_language("tr")
+        panel.show_word(word)
+        assert panel.title.text() == "der Hund"
+        assert panel.grammar.text() == "des Hundes, die Hunde"
+        assert panel.translation_title.text() == "TÜRKÇE"
+        assert panel.translation.text() == "köpek"
+        assert panel.translation.isVisibleTo(panel)
+        set_translation_language(None)
+        panel.show_word(word)
+        assert not panel.translation.isVisibleTo(panel)
+    finally:
+        set_translation_language(None)

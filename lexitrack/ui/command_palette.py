@@ -159,14 +159,18 @@ class CommandPalette(QDialog):
     def _matching_words(self, query: str) -> list[StoredWord]:
         if self._words is None:
             self._words = list(self._words_source())
-        starts = [w for w in self._words if w.normalized_word.startswith(query)]
+        # German keeps its capitals in a word's identity; a search does not.
+        starts = [w for w in self._words if w.normalized_word.casefold().startswith(query)]
         if len(starts) < MAX_WORDS:
             chosen = {w.id for w in starts}
             starts += [
                 w for w in self._words
-                if w.id not in chosen and query in w.normalized_word
+                if w.id not in chosen and query in w.normalized_word.casefold()
             ][: MAX_WORDS - len(starts)]
-        return sorted(starts[:MAX_WORDS], key=lambda w: (len(w.normalized_word), w.normalized_word))
+        return sorted(
+            starts[:MAX_WORDS],
+            key=lambda w: (len(w.normalized_word), w.normalized_word.casefold()),
+        )
 
     def _header(self, text: str) -> None:
         item = QListWidgetItem(text)

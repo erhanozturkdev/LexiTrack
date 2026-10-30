@@ -781,12 +781,30 @@ required; a typical file looks like:
 ```
 
 [`examples/lexitrack_english_core.json`](examples/lexitrack_english_core.json)
-is **LexiTrack English Core**, the word list the phone app ships: 7,091
-English words from A1 to C2, each with its common meanings numbered, in
-simple English, and example sentences for each meaning. In a definition, `~`
-stands for the word itself (under *lap*, “(~ up)” is *lap up*), and a last
-line starting “Note:” gives spellings, irregular forms or register; a
-question never shows the note, since it could name the word (§97).
+is **LexiTrack English Core**, the word list the phone app ships: 17,391
+English words from A1 to C2 (dataset version 14), enough for 98 % of the
+running words of everyday speech and of written text, each with its common
+meanings numbered, in simple English, and an example sentence for each
+meaning. In a definition, `~` stands for the word itself (under *lap*,
+“(~ up)” is *lap up*), and a last line starting “Note:” gives spellings,
+irregular forms or register; a question never shows the note, since it could
+name the word (§97).
+
+[`examples/lexitrack_deutsch_core.json`](examples/lexitrack_deutsch_core.json)
+is **LexiTrack Deutsch Core**, the phone's German list: 6,212 German words
+from A1 to C2 (dataset version 3), defined in German sense by sense, each
+with an example, a noun's gender, genitive and plural, a verb's principal
+parts and an adjective's comparison (§98).
+
+Both give each definition in other languages too: Deutsch Core in English,
+Turkish, Russian, Spanish and French; English Core, from A1 to the start of
+B2, in Turkish, German, Russian, Spanish and French. Choose one in
+Settings → Appearance → Translations, and the definition is also shown in it
+on the word's page, when a word is taught and after an answer.
+
+Importing a newer version of either file again updates the definitions of
+the words you have, adds the words and sentences you do not, and changes
+nothing you have answered.
 
 Importing a JSON file into a list whose words you already have fills in the
 details they lack and adds the contexts they do not have — a file of

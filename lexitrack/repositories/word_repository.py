@@ -11,9 +11,11 @@ from ..core.errors import StorageError, WordError
 from ..database.connection import Database
 from ..models.context import clean_context, word_length
 from ..models.definition_text import clean_definition
+from ..models.grammar import WordGrammar
 from ..models.language import UNDETERMINED
 from ..models.user_word_state import ReviewStatus
 from ..models.word_entry import WordEntry
+from ..normalization.word_normalizer import identity_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +45,16 @@ class StoredWord:
     language: str = UNDETERMINED
     lists: tuple[str, ...] = ()
     reviewed_at: str | None = None
+    #: A German word's gender, plural, principal parts…, from its first
+    #: source that gives them.
+    grammar: WordGrammar | None = None
+    #: The definition in other languages, by language code ("tr", "en"…),
+    #: sense for sense, from its first source that gives them.
+    translations: tuple[tuple[str, str], ...] = ()
+
+    def translation(self, language: str | None) -> str | None:
+        """The definition in ``language``, if a source gives it."""
+        return dict(self.translations).get(language or "")
 
     @property
     def length(self) -> int:
@@ -186,17 +198,18 @@ class WordRepository:
         conn: sqlite3.Connection, entry: WordEntry, language: str
     ) -> tuple[int, bool]:
         """Return ``(word_id, was_created)`` for ``entry`` in ``language``."""
+        key = identity_key(entry.word, entry.normalized_word, language)
         cursor = conn.execute(
             "INSERT OR IGNORE INTO words (language, normalized_word, display_word) "
             "VALUES (?, ?, ?)",
-            (language, entry.normalized_word, entry.word),
+            (language, key, entry.word),
         )
         if cursor.rowcount == 1:
             return int(cursor.lastrowid), True
 
         row = conn.execute(
             "SELECT id FROM words WHERE language = ? AND normalized_word = ?",
-            (language, entry.normalized_word),
+            (language, key),
         ).fetchone()
         return int(row["id"]), False
 
@@ -410,7 +423,8 @@ ON CONFLICT(word_id, source_id) DO UPDATE SET
     part_of_speech = COALESCE(excluded.part_of_speech, word_sources.part_of_speech),
     cefr_level     = COALESCE(excluded.cefr_level,     word_sources.cefr_level),
     definition     = COALESCE(excluded.definition,     word_sources.definition),
-    example        = COALESCE(excluded.example,        word_sources.example)
+    example        = COALESCE(excluded.example,        word_sources.example),
+    metadata       = COALESCE(excluded.metadata,       word_sources.metadata)
 """
 
 # ``word_sources`` and ``list_words`` rows are collapsed here so the rest of the
@@ -432,6 +446,14 @@ SELECT
     (SELECT ws.definition FROM word_sources ws
       WHERE ws.word_id = w.id AND trim(COALESCE(ws.definition, '')) <> ''
       ORDER BY ws.source_id LIMIT 1) AS definition,
+    (SELECT json_extract(ws.metadata, '$.grammar') FROM word_sources ws
+      WHERE ws.word_id = w.id AND json_valid(ws.metadata)
+        AND json_extract(ws.metadata, '$.grammar') IS NOT NULL
+      ORDER BY ws.source_id LIMIT 1) AS grammar,
+    (SELECT json_extract(ws.metadata, '$.translations') FROM word_sources ws
+      WHERE ws.word_id = w.id AND json_valid(ws.metadata)
+        AND json_extract(ws.metadata, '$.translations') IS NOT NULL
+      ORDER BY ws.source_id LIMIT 1) AS translations,
     (SELECT GROUP_CONCAT(s.name, '|') FROM word_sources ws
       JOIN sources s ON s.id = ws.source_id
       WHERE ws.word_id = w.id) AS source_names,
@@ -458,6 +480,24 @@ def _row_to_word(row: sqlite3.Row) -> StoredWord:
         language=row["language"],
         lists=tuple(sorted(dict.fromkeys(lists.split("|")), key=str.casefold)) if lists else (),
         reviewed_at=row["reviewed_at"],
+        grammar=WordGrammar.parse(row["grammar"]),
+        translations=_translations(row["translations"]),
+    )
+
+
+def _translations(text: str | None) -> tuple[tuple[str, str], ...]:
+    if not text:
+        return ()
+    try:
+        values = json.loads(text)
+    except ValueError:
+        return ()
+    if not isinstance(values, dict):
+        return ()
+    return tuple(
+        (str(code), value.strip())
+        for code, value in values.items()
+        if isinstance(value, str) and value.strip()
     )
 
 

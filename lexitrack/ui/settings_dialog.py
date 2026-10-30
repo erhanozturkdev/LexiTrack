@@ -64,6 +64,7 @@ from .dialogs import confirm, error_label, show_error
 from .telegram_controller import TelegramController
 from .theme import ThemeManager, ThemeName, current_palette
 from .theme.palette import METRICS
+from .translation import TRANSLATION_LANGUAGES, set_translation_language
 
 #: The pages, grouped as the phone's Settings: what to learn and how it
 #: is kept, then the reminders, then the app.
@@ -372,7 +373,9 @@ class SettingsDialog(QDialog):
         self._show_telegram_state()
 
     def _build_appearance(self) -> QWidget:
-        page, layout = _page("Appearance", "The one setting here that is not shared with the bot.")
+        page, layout = _page(
+            "Appearance", "How words are shown. The theme is the one setting here kept apart."
+        )
         group = _Group(None)
         self.theme_combo = QComboBox()
         for name in (ThemeName.LIGHT, ThemeName.DARK):
@@ -382,6 +385,18 @@ class SettingsDialog(QDialog):
             "Theme",
             "Also Ctrl+T anywhere. Remembered on this computer, not in the database.",
             self.theme_combo,
+        )
+        self.translation_combo = QComboBox()
+        self.translation_combo.addItem("None", "")
+        for code, name in TRANSLATION_LANGUAGES.items():
+            self.translation_combo.addItem(name, code)
+        self.translation_combo.setFixedWidth(_CONTROL_WIDTH)
+        group.add(
+            "Translations",
+            "Where a word list gives it (LexiTrack Deutsch Core, much of English Core), "
+            "the definition is also shown in this language: on the word's page, when a "
+            "word is taught and after an answer. Never in a question.",
+            self.translation_combo,
         )
         layout.addWidget(group)
         layout.addStretch(1)
@@ -615,6 +630,8 @@ class SettingsDialog(QDialog):
         self._show_telegram_state()
         index = self.theme_combo.findData(self._theme.current.value)
         self.theme_combo.setCurrentIndex(max(index, 0))
+        index = self.translation_combo.findData(s.translation_language or "")
+        self.translation_combo.setCurrentIndex(max(index, 0))
         self._update_known_controls()
         self._apply_developer_mode(s.developer_mode)
         self._show_personal()
@@ -791,6 +808,7 @@ class SettingsDialog(QDialog):
             ),
             Setting.TELEGRAM_ENABLED: self.telegram_enabled.isChecked(),
             Setting.WEEKLY_SUMMARY: self.weekly_summary.isChecked(),
+            Setting.TRANSLATION_LANGUAGE: str(self.translation_combo.currentData() or ""),
         }
         try:
             self._engine.save_settings(values)
@@ -801,6 +819,7 @@ class SettingsDialog(QDialog):
             autostart.set_enabled(self.autostart.isChecked())
         saved = self._engine.settings
         set_file_logging(saved.developer_mode and saved.debug_logging)
+        set_translation_language(saved.translation_language)
         chosen = ThemeName(str(self.theme_combo.currentData()))
         if chosen is not self._theme.current:
             self._theme.apply(chosen)

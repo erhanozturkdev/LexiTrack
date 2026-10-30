@@ -125,7 +125,7 @@ def test_import_one_file_into_several_lists_creates_one_word_each(
     assert service.get_progress(german.id).total == 3
     assert service.get_progress(difficult.id).total == 3
     assert service.database.connection.execute("SELECT COUNT(*) FROM words").fetchone()[0] == 3
-    haus = next(w for w in service.list_words(german.id) if w.normalized_word == "haus")
+    haus = next(w for w in service.list_words(german.id) if w.normalized_word == "Haus")
     assert haus.lists == ("German A1", "My Difficult Words")
 
 
@@ -263,7 +263,7 @@ def test_two_languages_in_two_files_stay_distinct(
     service.import_document(english)
 
     rows = service.database.connection.execute(
-        "SELECT language FROM words WHERE normalized_word = 'haus' ORDER BY language"
+        "SELECT language FROM words WHERE lower(normalized_word) = 'haus' ORDER BY language"
     ).fetchall()
     assert [r[0] for r in rows] == ["de", "en"]
 

@@ -1667,3 +1667,37 @@ word, as in a printed dictionary: under *lap*, `(~ up)` is *lap up*.
 **Reason.** One-line definitions mixed senses, and some used words harder
 than the word they explained. The layout stays plain definition text, so
 every importer, exporter and older list reads it unchanged.
+
+## 98. German, and the phone's word lists
+
+**Decision.** The desktop learns German as the phone does (mobile D-46,
+D-53), and ships the phone's two lists as they now are: LexiTrack English
+Core version 14 (17,391 words) and LexiTrack Deutsch Core version 3 (6,212
+words), in `examples/`.
+
+- **A German word keeps its case.** A noun is written with a capital:
+  *Essen* (food) and *essen* (to eat), *Arm* and *arm* are two words
+  (`normalize_word(word, language)`). Schema 9 gives the German words
+  already stored their case back.
+- **A German word is found in its forms** (`models/german_forms.py`, the
+  phone's rules): a verb's persons and tenses, a separable verb's two parts
+  wherever the sentence puts them (*Ich **rufe** dich morgen **an***), *zu*
+  inside it (*anzurufen*), a noun's cases, an adjective's endings. The
+  context question picks the word out by them, and an import checks a
+  sentence by them. In Deutsch Core every one of its 7,774 sentences is
+  found.
+- **A word list's grammar comes with its words**: a noun's gender,
+  genitive and plural, a verb's principal parts, an adjective's comparison
+  (`models/grammar.py`). They are kept with the word's source; its page and
+  the card that teaches it show the article (*der Hund*) and the forms
+  (*des Hundes, die Hunde*). A JSON export writes them again.
+- **So do its translations.** A list may give each definition in other
+  languages, sense for sense. Settings → Appearance → Translations chooses
+  one; the word's page, the card that teaches a word and the panel after an
+  answer show it under the definition. A question never does: it would
+  answer itself.
+
+**Reason.** The German list could not be learned without these: *Essen*
+and *essen* merged on import, a separable verb was never found in its
+sentences, and an A1 learner cannot read a definition in German without
+its translation.

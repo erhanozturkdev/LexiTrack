@@ -12,6 +12,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from ..models.language import case_matters
+
 #: Unicode apostrophe variants that PDFs use interchangeably.
 _APOSTROPHES = "‘’ʼʻ′`´"
 #: Unicode dash/hyphen variants, including the soft hyphen used for line breaks.
@@ -28,12 +30,13 @@ _EDGE_PUNCTUATION = ".,;:!?\"()[]{}<>«»„“”‘’*†‡§¶…/\|_=+~^%$
 _ACCEPTABLE_RE = re.compile(r"^[^\W\d_](?:[^\W\d_]|['\- ])*[^\W\d_]$|^[^\W\d_]$", re.UNICODE)
 
 
-def normalize_word(word: str) -> str:
+def normalize_word(word: str, language: str | None = None) -> str:
     """Return the identity key for ``word``, or ``""`` if it is not a word.
 
     The transformation is: Unicode NFKC, soft-hyphen removal, apostrophe and
     hyphen unification, whitespace collapse, edge-punctuation stripping and
-    case folding.
+    case folding. In German the case is kept, and so is *ß*: *Essen* (food)
+    and *essen* (to eat) are different words (mobile D-46).
 
     >>> normalize_word("Ability")
     'ability'
@@ -43,6 +46,8 @@ def normalize_word(word: str) -> str:
     "don't"
     >>> normalize_word("42")
     ''
+    >>> normalize_word("Essen", "de")
+    'Essen'
     """
     if not word:
         return ""
@@ -57,10 +62,20 @@ def normalize_word(word: str) -> str:
     if not text:
         return ""
 
-    text = text.casefold()
+    if not case_matters(language):
+        text = text.casefold()
     if not _ACCEPTABLE_RE.match(text):
         return ""
     return text
+
+
+def identity_key(word: str, normalized: str, language: str | None) -> str:
+    """A word's identity in ``language``: its ``normalized`` key, or, where
+    the case matters, the key worked out again with it kept. A file read
+    before its language was chosen has keys without the case."""
+    if case_matters(language):
+        return normalize_word(word, language) or normalized
+    return normalized
 
 
 def is_wordlike(token: str) -> bool:

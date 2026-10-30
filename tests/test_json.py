@@ -46,7 +46,7 @@ def test_simple_string_words(write_json) -> None:
     assert isinstance(parser, JsonParser)
     assert (meta.name, meta.language) == ("German A1", "de")
     assert [(e.word, e.normalized_word, e.language) for e in entries] == [
-        ("Haus", "haus", "de"),
+        ("Haus", "Haus", "de"),
         ("gehen", "gehen", "de"),
         ("kommen", "kommen", "de"),
     ]
@@ -151,7 +151,7 @@ def test_per_word_language_overrides_the_file(write_json) -> None:
             {"words": [{"word": "gift", "language": "en"}, {"word": "Gift", "language": "de"}]}
         )
     )
-    assert [(e.normalized_word, e.language) for e in entries] == [("gift", "en"), ("gift", "de")]
+    assert [(e.normalized_word, e.language) for e in entries] == [("gift", "en"), ("Gift", "de")]
 
 
 # -- skipped items ---------------------------------------------------------

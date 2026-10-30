@@ -79,7 +79,7 @@ def test_a_version_6_database_is_upgraded(tmp_path: Path) -> None:
     db = Database(path)
     connection = db.connect()
     try:
-        assert read_version(connection) == SCHEMA_VERSION == 8
+        assert read_version(connection) == SCHEMA_VERSION == 9
         assert db.migration_backup is not None and db.migration_backup.exists()
 
         tables = {r[0] for r in connection.execute("SELECT name FROM sqlite_master")}

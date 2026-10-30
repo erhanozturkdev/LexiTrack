@@ -42,11 +42,13 @@ from PySide6.QtWidgets import (
 from ...core.errors import LexiTrackError
 from ...models.context import WordContext, clean_context, contains_word, same_context
 from ...models.definition_text import clean_definition
+from ...models.grammar import with_article
 from ...models.user_word_state import ReviewStatus
 from ...repositories.word_repository import StoredWord
 from ...services.vocabulary_service import WordEdit
 from ..dialogs import ask_unsaved, confirm
 from ..theme.palette import METRICS
+from ..translation import translation_of
 from .status import StatusBadge
 from .word_history import WordHistoryDialog, journey_summary
 
@@ -307,6 +309,10 @@ class WordPanel(QFrame):
         layout.addWidget(self.title)
         self.meta = _text("Muted")
         layout.addWidget(self.meta)
+        # A German word's forms: "des Hundes, die Hunde"; "ruft an, rief an,
+        # hat angerufen".
+        self.grammar = _text("Muted")
+        layout.addWidget(self.grammar)
 
         # The definition: read, or edited.
         layout.addSpacing(m.space_3)
@@ -322,6 +328,15 @@ class WordPanel(QFrame):
         self.definition_field.textChanged.connect(self._on_edited)
         self.definition_field.hide()
         layout.addWidget(self.definition_field)
+        # The definition in the language chosen in Settings, where the list
+        # gives it.
+        self.translation_spacer = QWidget()
+        self.translation_spacer.setFixedHeight(m.space_2)
+        layout.addWidget(self.translation_spacer)
+        self.translation_title = _section("")
+        layout.addWidget(self.translation_title)
+        self.translation = _text()
+        layout.addWidget(self.translation)
 
         # The contexts: numbered sentences, or their editors.
         layout.addSpacing(m.space_3)
@@ -419,7 +434,10 @@ class WordPanel(QFrame):
             self._stack.setCurrentIndex(0)
             return
         self._stack.setCurrentIndex(1)
-        self.title.setText(word.word)
+        self.title.setText(with_article(word.word, word.grammar))
+        summary = word.grammar.summary if word.grammar else None
+        self.grammar.setText(summary or "")
+        self.grammar.setVisible(bool(summary))
         self.badge.set_status(word.status)
         letters = "letter" if word.length == 1 else "letters"
         meta = "  ·  ".join(
@@ -436,8 +454,18 @@ class WordPanel(QFrame):
         self.definition.setText(word.definition or "No definition yet")
         self.definition.setObjectName("" if word.definition else "Faint")
         self.definition.style().polish(self.definition)
+        self._show_translation(word)
         self._show_contexts()
         self._show_actions()
+
+    def _show_translation(self, word: StoredWord) -> None:
+        found = None if self._editing else translation_of(word)
+        for widget in (self.translation_spacer, self.translation_title, self.translation):
+            widget.setVisible(found is not None)
+        if found is not None:
+            name, text = found
+            self.translation_title.setText(name.upper())
+            self.translation.setText(text)
 
     def set_history_source(self, source: Callable[[int], object]) -> None:
         self._history_source = source
@@ -501,6 +529,8 @@ class WordPanel(QFrame):
         self.edit_button.setVisible(editable and not editing)
         self.definition.setVisible(not editing)
         self.definition_field.setVisible(editing)
+        if self.word is not None:
+            self._show_translation(self.word)
         self.add_row.setVisible(editable and not editing)
         self.add_context_button.setVisible(editing)
         self.save_row.setVisible(editing)
@@ -658,7 +688,7 @@ class WordPanel(QFrame):
         self.show_word(updated)
         missing = [
             context.text for context in self._saved_contexts()
-            if not contains_word(context.text, updated.word)
+            if not contains_word(context.text, updated.word, updated.language, updated.grammar)
         ]
         if missing:
             self._message(

@@ -101,7 +101,7 @@ class ExportOrder(StrEnum):
 def order_words(words: Sequence[StoredWord], order: ExportOrder) -> list[StoredWord]:
     """Return ``words`` in ``order``. Words without a level come after C2."""
     if order is ExportOrder.ALPHABETICAL:
-        return sorted(words, key=lambda w: (w.normalized_word, w.word))
+        return sorted(words, key=lambda w: (w.normalized_word.casefold(), w.word))
     if order is ExportOrder.CEFR:
         def level(word: StoredWord) -> int:
             return (
@@ -110,7 +110,7 @@ def order_words(words: Sequence[StoredWord], order: ExportOrder) -> list[StoredW
                 else len(CEFR_ORDER)
             )
 
-        return sorted(words, key=lambda w: (level(w), w.normalized_word, w.word))
+        return sorted(words, key=lambda w: (level(w), w.normalized_word.casefold(), w.word))
     return list(words)
 
 

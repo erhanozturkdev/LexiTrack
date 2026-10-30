@@ -327,7 +327,7 @@ class TestSchemaEight:
         database.connect()
         try:
             connection = database.connection
-            assert read_version(connection) == SCHEMA_VERSION == 8
+            assert read_version(connection) == SCHEMA_VERSION == 9
             assert connection.execute("SELECT COUNT(*) FROM word_status_events").fetchone()[0] == 1
             connection.execute(
                 "INSERT INTO word_status_events (word_id, at, from_status, to_status, cause) "

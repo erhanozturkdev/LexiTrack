@@ -29,7 +29,7 @@ from ..models.settings import DEFAULT_SETTINGS
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 
 class MigrationError(StorageError):
@@ -492,6 +492,28 @@ def _migrate_7_to_8(connection: sqlite3.Connection) -> None:
     seed_settings(connection)
 
 
+def _migrate_8_to_9(connection: sqlite3.Connection) -> None:
+    """German words keep their case: *Essen* and *essen* are two words.
+
+    A German word's identity is worked out again from the form it is shown
+    in, with its case. A word whose new key another German word already has
+    keeps its old key, so nothing is merged or lost.
+    """
+    from ..normalization.word_normalizer import normalize_word
+
+    rows = connection.execute(
+        "SELECT id, normalized_word, display_word FROM words WHERE language = 'de'"
+    ).fetchall()
+    taken = {row[1] for row in rows}
+    for word_id, old, display in rows:
+        new = normalize_word(display, "de")
+        if not new or new == old or new in taken:
+            continue
+        connection.execute("UPDATE words SET normalized_word = ? WHERE id = ?", (new, word_id))
+        taken.discard(old)
+        taken.add(new)
+
+
 # -- verification ------------------------------------------------------------
 
 #: Tables holding the user's data. An upgrade may add to them, never lose a
@@ -539,6 +561,7 @@ _STEPS: dict[int, Callable[[sqlite3.Connection], None]] = {
     5: _migrate_5_to_6,
     6: _migrate_6_to_7,
     7: _migrate_7_to_8,
+    8: _migrate_8_to_9,
 }
 
 

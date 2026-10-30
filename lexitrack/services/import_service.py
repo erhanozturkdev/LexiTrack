@@ -38,6 +38,7 @@ from ..models.source import Source
 from ..models.vocabulary_list import ListKind, VocabularyList
 from ..models.word_entry import WordEntry
 from ..normalization.deduplicator import deduplicate
+from ..normalization.word_normalizer import identity_key
 from ..parsers.base import ListMetadata
 from ..parsers.json_document import open_document
 from ..parsers.registry import AUTO, ParserRegistry
@@ -204,7 +205,10 @@ class ImportService:
         """How many of the preview's words are already in ``language``'s vocabulary."""
         by_language: dict[str, list[str]] = {}
         for entry in preview.entries:
-            by_language.setdefault(entry.language or language, []).append(entry.normalized_word)
+            code = entry.language or language
+            by_language.setdefault(code, []).append(
+                identity_key(entry.word, entry.normalized_word, code)
+            )
         total = existing = 0
         found: set[str] = set()
         for code, words in by_language.items():

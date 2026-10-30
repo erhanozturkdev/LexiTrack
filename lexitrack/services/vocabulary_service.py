@@ -248,7 +248,7 @@ class VocabularyService:
         the list (its new contexts are still added to it).
         """
         target = self._lists.require(list_id)
-        normalized = normalize_word(word)
+        normalized = normalize_word(word, target.language)
         if not normalized:
             raise ListError(
                 f"“{word.strip()}” cannot be added: a word must contain "

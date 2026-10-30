@@ -57,6 +57,9 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "telegram_enabled": "false",
     # Sunday evening on Telegram: the week's answers, words learned, hard words.
     "weekly_summary": "true",
+    # -- the language a definition is also shown in, where the word list
+    # gives it ("tr", "en", "de", …); empty for none
+    "translation_language": "",
     # -- diagnostics: two switches, never one
     "developer_mode": "false",
     "debug_logging": "false",
@@ -90,6 +93,7 @@ class Setting(StrEnum):
     LEECH_WEAK_STABILITY_DAYS = "leech_weak_stability_days"
     TELEGRAM_ENABLED = "telegram_enabled"
     WEEKLY_SUMMARY = "weekly_summary"
+    TRANSLATION_LANGUAGE = "translation_language"
     DEVELOPER_MODE = "developer_mode"
     DEBUG_LOGGING = "debug_logging"
     ACTIVE_PLAN_ID = "active_plan_id"
@@ -124,6 +128,9 @@ class LearningSettings:
     leech_weak_stability_days: float = 7.0
     telegram_enabled: bool = False
     weekly_summary: bool = True
+    #: Where a word list gives it, the definition is also shown in this
+    #: language; None for none.
+    translation_language: str | None = None
     developer_mode: bool = False
     debug_logging: bool = False
     active_plan_id: int | None = None
@@ -175,6 +182,7 @@ class LearningSettings:
             leech_weak_stability_days=max(number(Setting.LEECH_WEAK_STABILITY_DAYS), 0.0),
             telegram_enabled=flag(Setting.TELEGRAM_ENABLED),
             weekly_summary=flag(Setting.WEEKLY_SUMMARY),
+            translation_language=str(merged[Setting.TRANSLATION_LANGUAGE]).strip() or None,
             developer_mode=flag(Setting.DEVELOPER_MODE),
             debug_logging=flag(Setting.DEBUG_LOGGING),
             active_plan_id=int(plan) if plan.isdigit() else None,
