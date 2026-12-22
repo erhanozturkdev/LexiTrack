@@ -791,8 +791,8 @@ irregular forms or register; a question never shows the note, since it could
 name the word (§97).
 
 [`examples/lexitrack_deutsch_core.json`](examples/lexitrack_deutsch_core.json)
-is **LexiTrack Deutsch Core**, the phone's German list: 6,212 German words
-from A1 to C2 (dataset version 3), defined in German sense by sense, each
+is **LexiTrack Deutsch Core**, the phone's German list: 19,244 German words
+from A1 to C2 (dataset version 4), defined in German sense by sense, each
 with an example, a noun's gender, genitive and plural, a verb's principal
 parts and an adjective's comparison (§98).
 

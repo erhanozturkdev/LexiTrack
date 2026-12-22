@@ -134,7 +134,7 @@ def test_upgrading_gives_german_words_their_case(database: Database) -> None:
 
 @pytest.mark.parametrize(
     ("name", "language", "count"),
-    [("lexitrack_english_core.json", "en", 17_391), ("lexitrack_deutsch_core.json", "de", 6_212)],
+    [("lexitrack_english_core.json", "en", 17_391), ("lexitrack_deutsch_core.json", "de", 19_244)],
 )
 def test_the_lists_that_come_with_lexitrack_import_whole(
     service: VocabularyService, name: str, language: str, count: int

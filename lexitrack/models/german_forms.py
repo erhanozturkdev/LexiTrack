@@ -100,10 +100,11 @@ class GermanVerb:
             forms.add(f"{base[:-3]}le")
         if present3:
             forms.add(present3)
-            # fährt → fährst, fähr (du, the imperative: lies, gib).
+            # fährt → fährst, fähr (du, the imperative: lies, gib); a stem that
+            # ends in t keeps it: hält → hältst, rät → rätst.
             if present3.endswith("t"):
                 s = present3[:-1]
-                forms |= {s, f"{s}st"}
+                forms |= {s, f"{s}st", f"{present3}st"}
         if len(parts) > 1:
             past_words = parts[1].strip().split()
             past = past_words[0].lower() if past_words else ""
